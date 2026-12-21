@@ -1,0 +1,31 @@
+{
+  "project": "Canarsie Flood Mitigation SDSS",
+  "exported_at": "2026-12-20T16:16:54.355129+00:00",
+  "analysis_crs": "EPSG:2263",
+  "web_crs": "EPSG:4326",
+  "file_count": 22,
+  "files": [
+    "interventions.json",
+    "stakeholders.json",
+    "criteria.json",
+    "weights.json",
+    "candidates_A.geojson",
+    "criteria_A.json",
+    "candidates_B.geojson",
+    "criteria_B.json",
+    "candidates_C.geojson",
+    "criteria_C.json",
+    "candidates_D.geojson",
+    "criteria_D.json",
+    "candidates_E.geojson",
+    "criteria_E.json",
+    "consensus.geojson",
+    "clusters.geojson",
+    "context_boundary.geojson",
+    "context_flooding.geojson",
+    "context_gi.geojson",
+    "context_catch_basins.geojson",
+    "context_streets.geojson",
+    "context_parks.geojson"
+  ]
+}

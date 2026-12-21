@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Canarsie Flood Mitigation SDSS</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <header class="site-header">
+
+        <div class="header-content">
+
+            <div class="eyebrow">
+                SPATIAL DECISION SUPPORT SYSTEM
+            </div>
+
+            <h1>Canarsie Flood Mitigation</h1>
+
+            <p>
+                Exploring spatial priorities, stakeholder preferences,
+                and infrastructure trade-offs in Canarsie, Brooklyn.
+            </p>
+
+        </div>
+
+        <div id="connection-status" class="connection-status">
+            Connecting...
+        </div>
+
+    </header>
+
+
+    <nav class="navigation" aria-label="Dashboard navigation">
+
+        <button class="nav-button active"
+                data-view="suitability">
+            Suitability Analysis
+        </button>
+
+        <button class="nav-button"
+                data-view="comparison">
+            Stakeholder Comparison
+        </button>
+
+        <button class="nav-button"
+                data-view="consensus">
+            Consensus & Clusters
+        </button>
+
+        <button class="nav-button"
+                data-view="methodology">
+            Methodology
+        </button>
+
+    </nav>
+
+
+    <main class="dashboard" id="dashboard">
+
+        <!-- SIDEBAR -->
+
+        <aside class="sidebar">
+
+            <section class="panel" id="scenario-controls">
+
+                <h2>Scenario Settings</h2>
+
+                <label for="intervention-select">
+                    Flood Mitigation Intervention
+                </label>
+
+                <select id="intervention-select"></select>
+
+                <p class="help-text"
+                   id="intervention-description"></p>
+
+
+                <label for="stakeholder-select">
+                    Stakeholder Perspective
+                </label>
+
+                <select id="stakeholder-select"></select>
+
+                <p class="help-text"
+                   id="stakeholder-description"></p>
+
+                <div id="stakeholder-preference"></div>
+
+
+                <label for="method-select">
+                    Decision Method
+                </label>
+
+                <select id="method-select">
+
+                    <option value="wlc">
+                        Weighted Linear Combination
+                    </option>
+
+                    <option value="fuzzy_and">
+                        Fuzzy AND
+                    </option>
+
+                </select>
+
+                <p class="help-text"
+                   id="method-description"></p>
+
+            </section>
+
+
+            <section class="panel" id="weights-panel">
+
+                <h2>Criterion Weights</h2>
+
+                <p class="help-text">
+                    Enable or disable criteria and adjust their relative
+                    importance. Active weights are automatically
+                    normalized to 100%.
+                </p>
+
+                <div id="criterion-controls"></div>
+
+                <div class="weight-summary">
+
+                    <span>Total Active Weight</span>
+
+                    <strong id="total-weight">0%</strong>
+
+                </div>
+
+                <div class="button-group">
+
+                    <button id="reset-weights"
+                            class="secondary-button">
+                        Reset Weights
+                    </button>
+
+                    <button id="calculate-score"
+                            class="primary-button">
+                        Calculate Suitability
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <section class="panel" id="filter-panel">
+
+                <h2>Suitability Filter</h2>
+
+                <div class="range-heading">
+
+                    <label for="score-threshold">
+                        Minimum Suitability
+                    </label>
+
+                    <output id="threshold-value">0.00</output>
+
+                </div>
+
+                <input type="range"
+                       id="score-threshold"
+                       min="0"
+                       max="1"
+                       step="0.05"
+                       value="0">
+
+                <div class="range-labels">
+
+                    <span>0.00</span>
+                    <span>1.00</span>
+
+                </div>
+
+                <p class="help-text">
+                    Filter displayed candidates without recalculating
+                    their suitability scores.
+                </p>
+
+            </section>
+
+
+            <section class="panel" id="layers-panel">
+
+                <h2>Contextual Layers</h2>
+
+                <div id="layer-controls"></div>
+
+            </section>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+
+        <div class="main-content">
+
+            <section class="statistics" id="statistics">
+
+                <article class="stat-card">
+
+                    <span>Eligible Candidates</span>
+
+                    <strong id="candidate-count">—</strong>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <span>Displayed Candidates</span>
+
+                    <strong id="displayed-count">—</strong>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <span>Mean Suitability</span>
+
+                    <strong id="mean-score">—</strong>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <span>Maximum Suitability</span>
+
+                    <strong id="max-score">—</strong>
+
+                </article>
+
+            </section>
+
+
+            <!-- SHARED MAP -->
+
+            <section class="panel map-panel" id="map-panel">
+
+                <div class="panel-heading">
+
+                    <h2 id="map-title">
+                        Suitability Map
+                    </h2>
+
+                    <button class="secondary-button"
+                            id="reset-map">
+                        Reset Extent
+                    </button>
+
+                </div>
+
+                <div id="map"></div>
+
+                <div id="map-legend"></div>
+
+                <div id="map-status"
+                     class="status-message"
+                     role="status"
+                     aria-live="polite">
+
+                    Loading spatial datasets...
+
+                </div>
+
+            </section>
+
+
+            <!-- SUITABILITY RANKINGS -->
+
+            <section class="panel" id="rankings-panel">
+
+                <div class="panel-heading">
+
+                    <h2>Candidate Rankings</h2>
+
+                    <button id="download-rankings"
+                            class="secondary-button"
+                            disabled>
+
+                        Export CSV
+
+                    </button>
+
+                </div>
+
+                <p class="help-text">
+                    Select a candidate to locate it on the map and
+                    examine its individual criterion scores.
+                </p>
+
+                <div class="table-container">
+
+                    <table id="rankings-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Rank</th>
+                                <th>Location</th>
+                                <th>Suitability</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="rankings-body">
+
+                            <tr>
+
+                                <td colspan="3">
+                                    Calculate suitability to view rankings.
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- CANDIDATE DETAILS -->
+
+            <section class="panel" id="details-panel">
+
+                <h2>Candidate Details</h2>
+
+                <div id="candidate-details">
+
+                    <p class="help-text">
+                        Select a candidate on the map or in the
+                        rankings table.
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <!-- STAKEHOLDER COMPARISON -->
+
+            <section class="panel"
+                     id="comparison-panel"
+                     hidden>
+
+                <h2>Stakeholder Scenario Comparison</h2>
+
+                <p class="help-text">
+                    Compare how two stakeholder weight presets
+                    prioritize the same intervention.
+                </p>
+
+                <div id="comparison-controls"></div>
+
+                <div id="comparison-results"></div>
+
+            </section>
+
+
+            <!-- CONSENSUS -->
+
+            <section class="panel"
+                     id="consensus-panel"
+                     hidden>
+
+                <h2>Cross-Intervention Consensus</h2>
+
+                <p class="help-text">
+                    Explore modeled agreement across stakeholder
+                    perspectives and flood mitigation interventions.
+                </p>
+
+                <div id="consensus-controls"></div>
+
+                <div id="consensus-results"></div>
+
+            </section>
+
+
+            <!-- METHODOLOGY -->
+
+            <section class="panel methodology-panel"
+                     id="methodology-panel"
+                     hidden>
+
+                <h2>Methodology and Limitations</h2>
+
+                <div id="methodology-content"></div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+
+    <footer>
+
+        <strong>Canarsie Flood Mitigation SDSS</strong>
+
+        <p>
+            Academic spatial decision support project.
+            Results represent exploratory screening and modeled
+            stakeholder preferences, not engineering approval,
+            verified community endorsement, or final siting decisions.
+        </p>
+
+    </footer>
+
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+    <script src="app.js"></script>
+
+</body>
+
+</html>
